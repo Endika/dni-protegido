@@ -6,6 +6,8 @@ Offline PWA that covers the sensitive fields of a Spanish ID card (DNI 4.0, 3.0,
 
 **Try it:** https://endika.github.io/dni-protegido/ (UI in es, gl, eu, ca)
 
+![A synthetic card photographed on a table, and the copy the app exports: black and white, opaque boxes over the fields, a watermark with purpose, recipient and date, the copy code and the QR seal](.github/readme/antes-y-despues.jpg)
+
 ## What it does
 
 - Finds the card in the photo, frames its corners and reads the text to place opaque boxes over the fields (not pixelation).
