@@ -8,6 +8,10 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
       prefix-development: 'chore(deps-dev)'
+    # typescript-eslint's peer range keeps typescript below 6.1.0, and Stryker needs the TypeScript 6 API.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
     groups:
       security-npm:
         applies-to: security-updates
