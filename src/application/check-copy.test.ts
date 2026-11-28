@@ -234,13 +234,18 @@ describe('checkCopy robustness', () => {
     ]).toEqual([2184, 10, 10, 255, 255, 20, 20]);
   });
 
-  it('a forged signature never shows the registry entry, and a signed seal that does not fit the copy, or a code where the seal does not say, is an alteration', async () => {
+  it('a forged signature never shows the registry entry', async () => {
     const other = { ...deps, keys: fakeKeyStore() };
     const { img } = await protectedWithCode();
     const res = await checkCopy(img, other);
     expect(res.verdict).toBe('invalid-signature');
     expect(res.code).not.toBeNull();
     expect(res.entry).toBeNull();
+  });
+
+  // Two tests, not one: together they outlast the 30 s timeout under CI coverage.
+  it('a signed seal that does not fit the copy, or a code where the seal does not say, is an alteration', async () => {
+    const { img } = await protectedWithCode();
     const restamped = async (change: (p: SealPayload) => SealPayload) => {
       const img = await protectedCard();
       const { payload } = decodeSeal(deps.qr.read(img)!.bytes)!;
