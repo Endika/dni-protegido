@@ -34,6 +34,7 @@ describe('maskDelta', () => {
     const out = maskDelta(delta, luma, w, h);
     expect(out[0]).toBeCloseTo(2.8, 5);
     expect(out[15 * w + 15]).toBeCloseTo(2.8, 5);
+    expect(out[w]).toBeCloseTo(2.8, 5);
     expect(out[16]).toBeCloseTo(1.2, 5);
     expect(out[16 * w]).toBeCloseTo(1.2, 5);
     expect(out[17 * w + 19]).toBeCloseTo(1.2, 5);

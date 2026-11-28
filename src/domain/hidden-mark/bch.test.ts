@@ -32,13 +32,21 @@ describe('BCH(63,30,t=6)', () => {
     'corrects 6 flipped bits of %i (pattern %i)',
     (msg, seed) => {
       const noisy = flip(bchEncode(msg), 6, seed);
+      const sent = noisy.slice();
       expect(bchDecode(noisy)).toEqual({ msg, errors: 6 });
+      expect(noisy).toEqual(sent);
     },
   );
 
   it.each([1, 2, 3, 4, 5])('corrects %i flipped bits', (count) => {
     const noisy = flip(bchEncode(987654321), count, 40 + count);
     expect(bchDecode(noisy)).toEqual({ msg: 987654321, errors: count });
+  });
+
+  it('corrects a pattern where Berlekamp-Massey keeps the locator length', () => {
+    const noisy = bchEncode(987654321);
+    for (const i of [0, 1, 2, 26]) noisy[i] = noisy[i]! ^ 1;
+    expect(bchDecode(noisy)).toEqual({ msg: 987654321, errors: 4 });
   });
 
   // An 8-bit pattern can land within 6 bits of another codeword (about 1 % of

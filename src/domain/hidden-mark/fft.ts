@@ -4,10 +4,12 @@ export function fft1d(
   inverse = false,
 ): void {
   const n = re.length;
+  // Stryker disable next-line EqualityOperator: at i = n the bit-reversed j wraps to 0, so nothing is swapped.
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
+    // Stryker disable next-line EqualityOperator: i = j swaps an entry with itself.
     if (i < j) {
       [re[i], re[j]] = [re[j]!, re[i]!];
       [im[i], im[j]] = [im[j]!, im[i]!];
@@ -17,6 +19,7 @@ export function fft1d(
     const ang = ((inverse ? 2 : -2) * Math.PI) / len;
     const wr = Math.cos(ang),
       wi = Math.sin(ang);
+    // Stryker disable next-line EqualityOperator: a butterfly group starting at n only touches entries past the typed arrays.
     for (let i = 0; i < n; i += len) {
       let cr = 1,
         ci = 0;
@@ -36,6 +39,7 @@ export function fft1d(
     }
   }
   if (inverse)
+    // Stryker disable next-line EqualityOperator: re[n] and im[n] are past the typed arrays.
     for (let i = 0; i < n; i++) {
       re[i]! /= n;
       im[i]! /= n;
@@ -59,11 +63,13 @@ export function fft2d(
     im.set(ri, y * n);
   }
   for (let x = 0; x < n; x++) {
+    // Stryker disable next-line EqualityOperator: rr[n] and ri[n] are past the typed arrays.
     for (let y = 0; y < n; y++) {
       rr[y] = re[y * n + x]!;
       ri[y] = im[y * n + x]!;
     }
     fft1d(rr, ri, inverse);
+    // Stryker disable next-line EqualityOperator: rr[n] is undefined and re[n * n + x] is past the end, the write is dropped.
     for (let y = 0; y < n; y++) {
       re[y * n + x] = rr[y]!;
       im[y * n + x] = ri[y]!;
