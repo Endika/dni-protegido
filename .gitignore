@@ -1,0 +1,20 @@
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+coverage
+
+# Logs
+*.log
+
+# Test artifacts
+playwright-report
+test-results
+
+# WSL metadata
+*:Zone.Identifier
+.superpowers
+
+# Copied from node_modules by scripts/copy-ocr-assets.mjs
+public/ocr

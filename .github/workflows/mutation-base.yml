@@ -1,0 +1,104 @@
+name: Mutation base pass
+
+# A full mutation pass over the logic, one job per area, for triage: it reports and never fails.
+# The CI's mutation job then keeps every pull request at zero survivors on the files it touches.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['mutation-base/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-base-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutate:
+    name: mutate (${{ matrix.area }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        area:
+          - domain/masking
+          - domain/ocr
+          - domain/seal
+          - domain/image
+          - domain/export
+          - domain/watermark
+          - domain/copy-code
+          - domain/random
+          - application
+          - presentation
+        include:
+          # The whole suite reaches these: each mutant runs against the area's own tests only.
+          # Geometry is split by file too: in one job it ran for hours against the time limit.
+          - area: domain/geometry-card
+            files: src/domain/geometry/detect-card.ts
+            tests: src/domain/geometry/**/*.test.ts
+          - area: domain/geometry-lines
+            files: src/domain/geometry/detect/hough.ts,src/domain/geometry/detect/support.ts,src/domain/geometry/detect/quads.ts
+            tests: src/domain/geometry/**/*.test.ts
+          - area: domain/geometry-detect
+            files: src/domain/geometry/detect/image.ts,src/domain/geometry/detect/refine.ts,src/domain/geometry/detect/aspect.ts,src/domain/geometry/detect/expand.ts,src/domain/geometry/detect/extends.ts
+            tests: src/domain/geometry/**/*.test.ts
+          - area: domain/geometry-frame
+            files: src/domain/geometry/data-page.ts,src/domain/geometry/framing.ts,src/domain/geometry/homography.ts,src/domain/geometry/quad.ts,src/domain/geometry/document.ts
+            tests: src/domain/geometry/**/*.test.ts
+          # The hidden mark is split by file as well, and its robustness suite (thousands of attacked tiles) outlasts any timeout once instrumented.
+          - area: domain/hidden-mark-bch
+            files: src/domain/hidden-mark/bch.ts
+            tests: src/domain/hidden-mark/bch.test.ts,src/domain/hidden-mark/perceptual.test.ts,src/domain/hidden-mark/tile.test.ts
+          - area: domain/hidden-mark-fft
+            files: src/domain/hidden-mark/fft.ts
+            tests: src/domain/hidden-mark/bch.test.ts,src/domain/hidden-mark/perceptual.test.ts,src/domain/hidden-mark/tile.test.ts
+          - area: domain/hidden-mark-perceptual
+            files: src/domain/hidden-mark/perceptual.ts
+            tests: src/domain/hidden-mark/bch.test.ts,src/domain/hidden-mark/perceptual.test.ts,src/domain/hidden-mark/tile.test.ts
+          - area: domain/hidden-mark-tile
+            files: src/domain/hidden-mark/tile.ts
+            tests: src/domain/hidden-mark/bch.test.ts,src/domain/hidden-mark/perceptual.test.ts,src/domain/hidden-mark/tile.test.ts
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Files of the area
+        id: files
+        env:
+          AREA: src/${{ matrix.area }}
+          ONLY: ${{ matrix.files }}
+        # The presentation layer keeps its logic in modules without the DOM; only those count.
+        run: |
+          if [ -n "$ONLY" ]; then echo "list=$ONLY" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(find "$AREA" -name '*.ts' ! -name '*.test.ts' ! -name '*.d.ts' |
+            while read -r f; do grep -qE 'document\.|querySelector|addEventListener|window\.' "$f" || echo "$f"; done |
+            sort | paste -sd, -)
+          echo "list=$files" >> "$GITHUB_OUTPUT"
+      - name: Mutate
+        if: steps.files.outputs.list != ''
+        env:
+          FILES: ${{ steps.files.outputs.list }}
+          STRYKER_TESTS: ${{ matrix.tests }}
+        run: |
+          # Stryker lives apart from the project, so its Babel never meets the one the build pulls in.
+          npm i --prefix "$RUNNER_TEMP/stryker" @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1 typescript@^6
+          "$RUNNER_TEMP/stryker/node_modules/.bin/stryker" run --mutate "$FILES" --reporters json,clear-text --concurrency 4 || true
+      - name: Name the report after the area
+        if: steps.files.outputs.list != ''
+        env:
+          AREA: ${{ matrix.area }}
+        run: |
+          test -f reports/mutation/mutation.json
+          echo "name=mutation-${AREA//\//-}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: steps.files.outputs.list != ''
+        with:
+          name: ${{ env.name }}
+          path: reports/mutation/mutation.json
+          retention-days: 14
