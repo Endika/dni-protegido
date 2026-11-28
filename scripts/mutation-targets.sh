@@ -17,8 +17,8 @@ git diff --name-only --diff-filter=AMRD "$base"...HEAD -- src tests |
   done |
   { grep -E '^src/(domain|application|presentation)/.*\.ts$' || true; } |
   { grep -vE '\.d\.ts$|\.test\.ts$' || true; } |
-  # Copy, markup and source data are covered by the e2e; the card detection heuristics by the scene tests.
-  { grep -vE '^src/presentation/(i18n|screens|components)/|^src/presentation/utils/sources\.ts$|^src/domain/geometry/(detect-card|data-page)\.ts$|^src/domain/geometry/detect/' || true; } |
+  # Copy, markup and source data are covered by the e2e; the card detection heuristics and the hidden-code reader by the scene and robustness tests.
+  { grep -vE '^src/presentation/(i18n|screens|components)/|^src/presentation/utils/sources\.ts$|^src/domain/geometry/(detect-card|data-page)\.ts$|^src/domain/geometry/detect/|^src/domain/hidden-mark/tile\.ts$' || true; } |
   # A module that touches the DOM keeps its pure logic in one of its own, as in the full pass.
   while read -r f; do grep -qE 'document\.|querySelector|addEventListener|window\.' "$f" || echo "$f"; done |
   sort -u | paste -sd, -
