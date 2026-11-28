@@ -83,12 +83,19 @@ jobs:
         id: targets
         env:
           BASE: origin/${{ github.base_ref }}
-        run: echo "files=$(scripts/mutation-targets.sh "$BASE")" >> "$GITHUB_OUTPUT"
+        run: |
+          files=$(scripts/mutation-targets.sh "$BASE")
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          # Every export test reaches the hidden mark; its own unit tests kill its mutants within the time limit.
+          if [ -n "$files" ] && ! tr , '\n' <<<"$files" | grep -qv '^src/domain/hidden-mark/'; then
+            echo "tests=src/domain/hidden-mark/*.test.ts" >> "$GITHUB_OUTPUT"
+          fi
       - name: Mutation test the changed logic
         if: steps.targets.outputs.files != ''
         timeout-minutes: 40
         env:
           FILES: ${{ steps.targets.outputs.files }}
+          STRYKER_TESTS: ${{ steps.targets.outputs.tests }}
         run: |
           # Stryker lives apart from the project, so its Babel never meets the one the build pulls in.
           npm i --prefix "$RUNNER_TEMP/stryker" @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1 typescript@^6
