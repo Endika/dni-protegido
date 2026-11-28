@@ -2,7 +2,7 @@ import { defineConfig, mergeConfig } from 'vitest/config';
 import base from './vitest.config';
 
 /**
- * The mutation run: the slow scene suite (real-size images, real specimens) stays out of it, and instrumented code gets more time.
+ * The mutation run: the slow scene and robustness suites (real-size images, real specimens, attacks) stay out of it, and instrumented code gets more time.
  * STRYKER_TESTS (comma-separated globs) narrows the tests to an area's own, for code that the whole suite reaches.
  */
 const config = mergeConfig(
@@ -15,6 +15,7 @@ const config = mergeConfig(
         'dist/**',
         'tests/e2e/**',
         'tests/scenes/**',
+        'src/**/*.robustness.test.ts',
       ],
     },
   }),
