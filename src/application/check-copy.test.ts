@@ -54,7 +54,8 @@ const protectedWithCode = async () => {
 };
 const protectedCard = async () => (await protectedWithCode()).img;
 
-describe('checkCopy robustness', () => {
+// Each case scans full-size images for the QR; under CI coverage one alone can pass 30 s.
+describe('checkCopy robustness', { timeout: 120_000 }, () => {
   it('a plain photo has no seal and no code', async () => {
     expect(await checkCopy(makeCard(30), deps)).toEqual({
       verdict: 'no-seal',
@@ -243,7 +244,6 @@ describe('checkCopy robustness', () => {
     expect(res.entry).toBeNull();
   });
 
-  // Two tests, not one: together they outlast the 30 s timeout under CI coverage.
   it('a signed seal that does not fit the copy, or a code where the seal does not say, is an alteration', async () => {
     const { img } = await protectedWithCode();
     const restamped = async (change: (p: SealPayload) => SealPayload) => {
