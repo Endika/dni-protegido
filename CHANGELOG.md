@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/Endika/dni-protegido/compare/v1.0.0...v1.0.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump glob override to 14 and cross-spawn to 7.1 ([0789812](https://github.com/Endika/dni-protegido/commit/07898127c4843e46f88b5aead8cc79b26dcc8a25))
+
 ## 1.0.0 (2026-11-28)
 
 
