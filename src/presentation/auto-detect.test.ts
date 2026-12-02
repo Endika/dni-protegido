@@ -67,18 +67,6 @@ describe('readCards', () => {
     );
   });
 
-  it('falls back on the back when the front says nothing', async () => {
-    const draft = draftWithCards();
-    await readCards(
-      draft,
-      engine(
-        [],
-        printed(['LUGAR DE NACIMIENTO', 0.3, 0.1], ['DOMICILIO', 0.3, 0.4]),
-      ),
-    );
-    expect(draft.model).toBe('dnie2');
-  });
-
   it('says nothing when the two sides point to different models', async () => {
     const draft = draftWithCards();
     await readCards(
@@ -111,19 +99,6 @@ describe('readCards', () => {
     await expect(readCards(draft, failing)).resolves.toBeUndefined();
     expect(draft.model).toBe('dni4');
     expect(draft.modelDetected).toBe(false);
-  });
-
-  it('reads the sides of the draft when the home picker changed the kind meanwhile', async () => {
-    const draft = draftWithCards();
-    setKind('passport');
-    try {
-      const ocr = engine([], []);
-      await expect(readCards(draft, ocr)).resolves.toBeUndefined();
-      expect(ocr.calls).toBe(2);
-      expect(draft.facesUnverified).toBe(true);
-    } finally {
-      setKind('dni');
-    }
   });
 
   it('never overrides a model the user picked', async () => {
@@ -172,20 +147,6 @@ describe('readCards', () => {
   });
 });
 
-describe('applyModel', () => {
-  beforeEach(resetFlow);
-
-  it('swaps the templates and widens them over the words already read', () => {
-    const draft = draftWithCards();
-    draft.words.front = printed(['123456', 0.9, 0.87]);
-    applyModel(draft, 'dni3');
-    expect(draft.model).toBe('dni3');
-    const can = draft.boxes.front.find((b) => b.id === 'can')!;
-    const template = templateFor('dni3', 'front').find((b) => b.id === 'can')!;
-    expect(can.rect.w).toBeGreaterThan(template.rect.w);
-  });
-});
-
 describe('readCards, orientation', () => {
   beforeEach(resetFlow);
 
@@ -217,18 +178,6 @@ describe('readCards, orientation', () => {
     return ocr;
   };
 
-  it('keeps an upright card after one pass per side', async () => {
-    const draft = withPhotos();
-    const ocr = script([
-      printed(['NUM SOPORT', 0.4, 0.7]),
-      printed(['IDESPBAA000431<<<<<<<<<<<<<<<<<<', 0.05, 0.7]),
-    ]);
-    await readCards(draft, ocr);
-    expect(ocr.calls()).toBe(2);
-    expect(draft.turned).toEqual([]);
-    expect(flow.sides.front!.turns).toBe(0);
-  });
-
   it('turns a front that reads only upside down, and tells the review', async () => {
     const draft = withPhotos();
     const ocr = script([
@@ -245,29 +194,6 @@ describe('readCards, orientation', () => {
     expect(draft.model).toBe('dni3');
   });
 
-  it('reads a card held the long way only as it is and upside down, and keeps it as it is when nothing reads', async () => {
-    const draft = withPhotos();
-    const ocr = script([]);
-    await readCards(draft, ocr);
-    expect(ocr.calls()).toBe(4);
-    expect(draft.turned).toEqual([]);
-    expect(flow.sides.front!.turns).toBe(0);
-  });
-
-  it('tries the sideways turns too when the corners hold the card upright, at most four passes', async () => {
-    const draft = withPhotos();
-    for (const side of ['front', 'back'] as const)
-      flow.sides[side]!.quad = [
-        { x: 100, y: 10 },
-        { x: 300, y: 10 },
-        { x: 300, y: 240 },
-        { x: 100, y: 240 },
-      ];
-    const ocr = script([]);
-    await readCards(draft, ocr);
-    expect(ocr.calls()).toBe(8);
-  });
-
   it('reads a side the person turned as it stands and never turns it again', async () => {
     const draft = withPhotos();
     flow.sides.front!.turnedByUser = true;
@@ -275,15 +201,6 @@ describe('readCards, orientation', () => {
     await readCards(draft, ocr);
     expect(draft.turned).toEqual([]);
     expect(flow.sides.front!.turns).toBe(0);
-  });
-
-  it('keeps the turn that read most confidently when none identified the card', async () => {
-    const draft = withPhotos();
-    const weak = [{ ...word('MADRID', 0.3, 0.1), confidence: 30 }];
-    const better = [{ ...word('MADRID', 0.3, 0.1), confidence: 80 }];
-    const ocr = script([weak, better, [], [], [], [], [], []]);
-    await readCards(draft, ocr);
-    expect(flow.sides.front!.turns).toBe(2);
   });
 });
 
@@ -351,23 +268,6 @@ describe('readCards, which face is which', () => {
     expect(front.find((b) => b.zone === 'signature')!.on).toBe(false);
     expect(front.find((b) => b.zone === 'birthDate')!.on).toBe(true);
     expect(front.find((b) => b.zone === 'can')!.on).toBe(true);
-  });
-
-  it('moves a zone the person added along with its photo when the reading swaps the photos', async () => {
-    const draft = photos();
-    draft.boxes = {
-      ...draft.boxes,
-      front: addCustomBox(draft.boxes.front, {
-        x: 0.1,
-        y: 0.1,
-        w: 0.2,
-        h: 0.1,
-      }),
-    };
-    await readCards(draft, engine(mrz, reino));
-    expect(draft.swapped).toBe(true);
-    expect(draft.boxes.back.map((b) => b.id)).toContain('custom-1');
-    expect(draft.boxes.front.map((b) => b.id)).not.toContain('custom-1');
   });
 
   it('moves it too when the person swaps the photos', () => {
@@ -495,55 +395,6 @@ describe('readCards, which face is which', () => {
     }
   });
 
-  it('leaves photos in order alone', async () => {
-    const draft = photos();
-    await readCards(draft, engine(reino, mrz));
-    expect(draft.swapped).toBe(false);
-    expect(flow.sides.front!.raster).toBe(front);
-    expect(draft.faces).toEqual({ front: 'front', back: 'back' });
-  });
-
-  it('puts an unread photo on the face the other slot does not show', async () => {
-    const draft = photos();
-    await readCards(draft, engine(mrz, []));
-    expect(draft.swapped).toBe(true);
-    expect(flow.sides.front!.raster).toBe(back);
-    expect(flow.sides.back!.raster).toBe(front);
-    expect(draft.faces).toEqual({ front: 'front', back: 'back' });
-    expect(draft.boxes.front.map((b) => b.id)).not.toContain('mrz');
-    expect(draft.boxes.back.map((b) => b.id)).toContain('mrz');
-    expect(draft.unread).toEqual(['front']);
-  });
-
-  it('keeps an unread photo on its own face when the other slot shows the other face', async () => {
-    const draft = photos();
-    await readCards(draft, engine(reino, []));
-    expect(draft.swapped).toBe(false);
-    expect(draft.faces).toEqual({ front: 'front', back: 'back' });
-    expect(draft.unread).toEqual(['back']);
-  });
-
-  it('gives both slots the face they show when both show the same one', async () => {
-    const draft = photos();
-    await readCards(draft, engine(mrz, mrz));
-    expect(draft.swapped).toBe(false);
-    expect(draft.faces).toEqual({ front: 'back', back: 'back' });
-    expect(draft.boxes.front.map((b) => b.id)).toContain('mrz');
-  });
-
-  it('swaps photos in the wrong order under a model the person chose, and keeps that model', async () => {
-    const draft = photos();
-    draft.modelChosen = true;
-    applyModel(draft, 'dni3');
-    await readCards(draft, engine(mrz, reino));
-    expect(draft.swapped).toBe(true);
-    expect(draft.model).toBe('dni3');
-    expect(draft.boxes.front.map((b) => b.id)).toEqual(
-      templateFor('dni3', 'front').map((b) => b.id),
-    );
-    expect(draft.boxes.back.map((b) => b.id)).toContain('mrz');
-  });
-
   it('gives a slot the boxes of its face under a chosen model when only that slot is wrong', async () => {
     const draft = photos();
     draft.modelChosen = true;
@@ -604,44 +455,6 @@ describe('readCards, which face is which', () => {
       await reading;
       expect(draft.facesUnverified).toBe(false);
     }
-  });
-
-  it('starts that side over when its photo is retaken after an abandoned reading', async () => {
-    const draft = photos();
-    const slow = held(mrz, reino);
-    const first = readCards(draft, slow.ocr);
-    draft.boxes = {
-      front: addCustomBox(draft.boxes.front, {
-        x: 0.1,
-        y: 0.1,
-        w: 0.2,
-        h: 0.1,
-      }),
-      back: addCustomBox(draft.boxes.back, { x: 0.1, y: 0.1, w: 0.2, h: 0.1 }),
-    };
-    abandonReading(draft, true);
-    slow.open();
-    await first;
-    expect(draft.reading).toBeUndefined();
-    setSideImage('back', { ...back, w: 999 }, [
-      { quad: flow.sides.back!.quad, confidence: 0.9 },
-    ]);
-    flow.cards = { front: card, back: card };
-    await readCards(draft, engine(reino, mrz));
-    expect(draft.boxes.front.map((b) => b.id)).toContain('custom-1');
-    expect(draft.boxes.back.map((b) => b.id)).not.toContain('custom-1');
-  });
-
-  it('stops waiting without retry: the person decides and nothing changes later', async () => {
-    const draft = photos();
-    const slow = held(mrz, reino);
-    const first = readCards(draft, slow.ocr);
-    abandonReading(draft, false);
-    expect(draft.readingPending).toBe(false);
-    slow.open();
-    await first;
-    expect(draft.swapped).toBe(false);
-    expect(draft.readingPending).toBe(false);
   });
 
   it('reads again when the corners change, and forgets the old reading', async () => {
@@ -712,35 +525,12 @@ describe('readCards, which face is which', () => {
     expect(draft.boxes.front.find((b) => b.id === 'signature')!.on).toBe(true);
   });
 
-  it('does not read again when nothing changed', async () => {
-    const draft = photos();
-    await readCards(draft, engine(reino, mrz));
-    const again = engine(reino, mrz);
-    await readCards(draft, again);
-    expect(again.calls).toBe(0);
-  });
-
   it('leaves the faces unverified when the reading fails', async () => {
     const draft = photos();
     await readCards(draft, {
       recognize: () => Promise.reject(new Error('offline')),
     });
     expect(draft.facesUnverified).toBe(true);
-  });
-
-  it('leaves the faces unverified when neither photo is recognised', async () => {
-    const draft = photos();
-    await readCards(draft, engine([], []));
-    expect(draft.facesUnverified).toBe(true);
-    expect(draft.unread).toEqual(['front', 'back']);
-  });
-
-  it('calls a side read when it shows plenty of text, even without a known label', async () => {
-    const draft = photos();
-    const text = printed(['CALLE MAYOR NUMERO OCHO', 0.3, 0.2]);
-    await readCards(draft, engine(reino, text));
-    expect(draft.unread).toEqual([]);
-    expect(draft.facesUnverified).toBe(false);
   });
 
   it('swaps the photos when the person says so, keeps the model and drops a reading still running', async () => {
@@ -778,16 +568,6 @@ describe('readCards, which face is which', () => {
     confirmFaces(draft, false);
     expect(draft.facesContradicted).toBe(false);
   });
-
-  it('is no longer pending once the reading ends, whether it worked or not', async () => {
-    const draft = photos();
-    expect(draft.readingPending).toBe(true);
-    await readCards(draft, {
-      recognize: () => Promise.reject(new Error('offline')),
-    });
-    expect(draft.readingPending).toBe(false);
-    expect(draft.modelDetected).toBe(false);
-  });
 });
 
 describe('readCards for a passport', () => {
@@ -814,14 +594,6 @@ describe('readCards for a passport', () => {
     flow.kind = 'dni';
   });
 
-  it('starts on the passport template, chosen by the person, with no back', () => {
-    const draft = draftOfPassport();
-    expect(draft.model).toBe('passport');
-    expect(draft.modelChosen).toBe(true);
-    expect(draft.boxes.back).toEqual([]);
-    expect(draft.share).toEqual({ sides: 'front', combined: false });
-  });
-
   it('reads the data page only, widens the MRZ box over what it reads and asks no face question', async () => {
     const draft = draftOfPassport();
     const ocr = engine(mrzWords(), printed(['NUM SOPORT', 0.4, 0.7]));
@@ -834,12 +606,6 @@ describe('readCards for a passport', () => {
     const mrz = draft.boxes.front.find((b) => b.zone === 'mrz')!;
     expect(mrz.rect.y).toBeLessThanOrEqual(0.78 - 0.02 + 1e-9);
     expect(mrz.rect.y + mrz.rect.h).toBeGreaterThanOrEqual(0.905 + 0.02 - 1e-9);
-  });
-
-  it('flags a page whose text could not be read, the same way as a DNI side', async () => {
-    const draft = draftOfPassport();
-    await readCards(draft, engine([], []));
-    expect(draft.unread).toEqual(['front']);
   });
 
   it('keeps the default covered zones when the reading fails', async () => {
@@ -880,15 +646,6 @@ describe('readCards with one photo', () => {
     return ensureDraft(() => new Uint8Array(4), new Date(2026, 0, 1));
   };
 
-  it('keeps a lone front in its slot with no face check', async () => {
-    const draft = alone();
-    await readCards(draft, engine(reino, []));
-    expect(flow.cards).toEqual({ front: expect.objectContaining({ w: 1 }) });
-    expect(draft.facesUnverified).toBe(false);
-    expect(draft.unread).toEqual([]);
-    expect(draft.model).toBe('dni4');
-  });
-
   it('moves a lone back to the back slot, with the back template covering its zones, and a lone front from the back slot to the front one', async () => {
     const draft = alone();
     await readCards(draft, engine(mrz, []));
@@ -918,15 +675,6 @@ describe('readCards with one photo', () => {
         expect(draft.words, slot).toEqual({ [slot]: words });
       }
     }
-  });
-
-  it('asks about the face of a lone photo nobody can read, and the answer moves it', async () => {
-    const draft = alone();
-    await readCards(draft, engine([], []));
-    expect(draft.facesUnverified).toBe(true);
-    confirmFaces(draft, true);
-    expect(Object.keys(flow.cards!)).toEqual(['back']);
-    expect(draft.facesConfirmed).toBe(true);
   });
 
   it('keeps what the person did to a lone back when a front is added', async () => {

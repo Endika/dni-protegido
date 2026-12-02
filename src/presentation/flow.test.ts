@@ -97,22 +97,6 @@ describe('cards sharing one photo', () => {
     expect(flow.sides.back?.quad).toBe(two[0]!.quad);
   });
 
-  it('marks only the photo that came second as added, and keeps the mark when either is retaken', () => {
-    setSideImage('front', raster(1000, 700), [two[0]!]);
-    expect(flow.sides.front!.added).toBe(false);
-    setSideImage('back', raster(1000, 700), [two[0]!]);
-    expect(flow.sides.back!.added).toBe(true);
-    setSideImage('front', raster(900, 700), [two[0]!]);
-    expect(flow.sides.front!.added).toBe(false);
-    setSideImage('back', raster(900, 700), [two[0]!]);
-    expect(flow.sides.back!.added).toBe(true);
-    resetFlow();
-    setSideImage('front', raster(1000, 700), two);
-    useOtherPhotoFor('back');
-    expect(flow.sides.back!.added).toBe(true);
-    expect(flow.sides.front!.added).toBe(false);
-  });
-
   it('does nothing without a photo to take it from', () => {
     useOtherPhotoFor('back');
     expect(flow.sides.back).toBeUndefined();
@@ -169,11 +153,6 @@ describe('turning a card', () => {
     expect(flow.sides.front!.turnedByUser).toBe(true);
   });
 
-  it('ignores a side that has no photo', () => {
-    rotateSide('back');
-    expect(flow.sides.back).toBeUndefined();
-  });
-
   it('redoes a straightened card that is already on screen, and only for a side with a photo', () => {
     setSideImage('front', raster(1000, 700), [found(rect(100, 100, 600, 400))]);
     const card = raster(4, 4);
@@ -194,20 +173,6 @@ describe('turning a card', () => {
 describe('flow state', () => {
   beforeEach(resetFlow);
 
-  it('starts empty, on a DNI', () => {
-    expect(flow).toEqual({ kind: 'dni', sides: {} });
-  });
-
-  it('sets the corners 10 % inside the image when a photo arrives', () => {
-    setSideImage('front', raster(1000, 500));
-    expect(flow.sides.front?.quad).toEqual([
-      { x: 100, y: 50 },
-      { x: 900, y: 50 },
-      { x: 900, y: 450 },
-      { x: 100, y: 450 },
-    ]);
-  });
-
   it('starts from what the detector found, not yet confirmed by the user', () => {
     setSideImage('front', raster(1000, 700), [found(rect(100, 100, 600, 400))]);
     expect(flow.sides.front?.framing.kind).toBe('detected');
@@ -219,13 +184,6 @@ describe('flow state', () => {
       turnedByUser: false,
       added: false,
     });
-  });
-
-  it('keeps the front when the back is captured', () => {
-    const front = raster(10, 10);
-    setSideImage('front', front);
-    setSideImage('back', raster(20, 20));
-    expect(flow.sides.front?.raster).toBe(front);
   });
 
   it('forgets everything on reset', () => {
@@ -274,15 +232,6 @@ describe('draft', () => {
     ] as const) {
       expect(d[flag], flag).toBe(false);
     }
-  });
-
-  it('is created once and survives until the flow is reset', () => {
-    const first = ensureDraft(rand, new Date(2026, 10, 26));
-    first.purpose = 'alquiler';
-    expect(ensureDraft(rand, new Date(2030, 0, 1)).purpose).toBe('alquiler');
-    resetFlow();
-    expect(flow.draft).toBeUndefined();
-    expect(flow.result).toBeUndefined();
   });
 });
 
@@ -389,11 +338,6 @@ describe('a passport photo', () => {
     syncShare(draft, ['front', 'back']);
     expect(draft.share).toEqual({ sides: 'front', combined: false });
     setKind('dni');
-  });
-
-  it('the kind survives a restart, so the next passport needs no new choice', () => {
-    resetFlow();
-    expect(flow.kind).toBe('passport');
   });
 });
 

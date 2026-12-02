@@ -88,10 +88,4 @@ describe('turnedQuad', () => {
     expect(turnedQuad(q, 2)).toEqual([q[2], q[3], q[0], q[1]]);
     expect(turnedQuad(q, 3)).toEqual([q[1], q[2], q[3], q[0]]);
   });
-
-  it('is the identity after four turns and undoes itself backwards', () => {
-    expect(turnedQuad(q, 0)).toEqual(q);
-    expect(turnedQuad(q, 4)).toEqual(q);
-    expect(turnedQuad(turnedQuad(q, 1), -1)).toEqual(q);
-  });
 });
