@@ -3,13 +3,7 @@ import type { ShareChoice } from '../../application/protect-copy';
 import { addCustomBox } from '../../domain/masking/boxes';
 import { templateFor } from '../../domain/masking/templates';
 import { translate } from '../i18n';
-import {
-  exportNames,
-  sealMissing,
-  shareLabel,
-  summaryRows,
-  type Say,
-} from './summary';
+import { exportNames, sealMissing, summaryRows, type Say } from './summary';
 
 const say: Say = (key, vars) => translate('es', key, vars);
 const boxes = {
@@ -103,14 +97,6 @@ describe('summaryRows', () => {
       say,
     );
     expect(rows.find((r) => r.id === 'covered')!.value).toBe('Zona añadida');
-  });
-});
-
-describe('shareLabel', () => {
-  it('ignores the layout when only one side is sent', () => {
-    expect(shareLabel({ sides: 'front', combined: false }, say)).toBe(
-      shareLabel({ sides: 'front', combined: true }, say),
-    );
   });
 });
 

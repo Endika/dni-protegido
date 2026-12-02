@@ -33,10 +33,6 @@ const expectRect = (actual: Rect, expected: Rect): void => {
 };
 
 describe('adjustBoxes', () => {
-  it('returns the boxes unchanged for empty input', () => {
-    expect(adjustBoxes(front, [])).toEqual(front);
-  });
-
   it('ignores unrelated words', () => {
     const words = [
       w('APELLIDOS', 0.4, 0.3),

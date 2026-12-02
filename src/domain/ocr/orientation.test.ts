@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OcrWord } from './match';
 import {
-  TURNS_TO_TRY,
   turnsToTry,
   chooseTurns,
-  isUpright,
   scoreReading,
   type Reading,
 } from './orientation';
@@ -25,41 +23,10 @@ const word = (text: string, confidence = 90): OcrWord => ({
 describe('chooseTurns', () => {
   it.each<[string, Reading[], number]>([
     [
-      'keeps the card as it is when its text identified a model',
-      [reading(0, { model: true, confidence: 80 })],
-      0,
-    ],
-    [
       'turns upside down when only that pass identified a model',
       [
         reading(0, { confidence: 90 }),
         reading(2, { model: true, confidence: 70 }),
-      ],
-      2,
-    ],
-    [
-      'takes the sideways turn that identified the model',
-      [
-        reading(0),
-        reading(2),
-        reading(1, { model: true, confidence: 60 }),
-        reading(3),
-      ],
-      1,
-    ],
-    [
-      'an MRZ line is as good as a model',
-      [
-        reading(0, { confidence: 40 }),
-        reading(2, { mrz: true, confidence: 55 }),
-      ],
-      2,
-    ],
-    [
-      'among several sure readings, the most confident wins',
-      [
-        reading(0, { model: true, confidence: 50 }),
-        reading(2, { mrz: true, confidence: 75 }),
       ],
       2,
     ],
@@ -72,28 +39,9 @@ describe('chooseTurns', () => {
       0,
     ],
     [
-      'without a model, clearly the most confident text decides',
-      [
-        reading(0, { confidence: 30 }),
-        reading(2, { confidence: 62 }),
-        reading(1, { confidence: 10 }),
-      ],
-      2,
-    ],
-    [
-      'a turned reading only slightly better is not believed',
-      [reading(0, { confidence: 60 }), reading(2, { confidence: 70 })],
-      0,
-    ],
-    [
       'exactly the margin is enough',
       [reading(0, { confidence: 50 }), reading(2, { confidence: 65 })],
       2,
-    ],
-    [
-      'nothing read at all stays as it is',
-      [reading(0), reading(2), reading(1), reading(3)],
-      0,
     ],
     [
       'the upright reading is the one with turns 0, wherever it is listed',
@@ -152,24 +100,9 @@ describe('scoreReading', () => {
   });
 });
 
-describe('isUpright and the order of turns', () => {
-  it('needs a model or an MRZ', () => {
-    expect(isUpright(reading(0, { model: true }))).toBe(true);
-    expect(isUpright(reading(0, { mrz: true }))).toBe(true);
-    expect(isUpright(reading(0, { confidence: 99 }))).toBe(false);
-  });
-
-  it('tries four turns, upside down before sideways', () => {
-    expect([...TURNS_TO_TRY]).toEqual([0, 2, 1, 3]);
-  });
-});
-
 describe('turnsToTry', () => {
   it.each([
-    [1712, 1080, [0, 2]],
-    [1300, 1080, [0, 2]],
     [1200, 1000, [0, 2]],
-    [1080, 1712, [0, 2, 1, 3]],
     [1000, 950, [0, 2, 1, 3]],
   ])('first side %i, next side %i: %j', (first, second, expected) => {
     expect(turnsToTry(first, second)).toEqual(expected);

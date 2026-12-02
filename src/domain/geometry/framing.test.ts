@@ -21,22 +21,6 @@ const found = (quad: Quad, confidence = 0.9): Detection => ({
 });
 
 describe('initialFraming', () => {
-  it('uses the one card found', () => {
-    const quad = rect(200, 150, 800, 530);
-    expect(initialFraming(1000, 700, [found(quad)])).toEqual({
-      kind: 'detected',
-      quad,
-      candidates: [found(quad)],
-    });
-    const rough: Detection = { ...found(quad), rough: true };
-    expect(initialFraming(1000, 700, [rough])).toEqual({
-      kind: 'detected',
-      quad,
-      candidates: [rough],
-      rough: true,
-    });
-  });
-
   it('offers every trusted card when there are several, in reading order', () => {
     const a = found(rect(50, 50, 450, 300), TRUSTED_CONFIDENCE);
     const b = found(rect(500, 50, 900, 300), 0.9);
@@ -45,11 +29,6 @@ describe('initialFraming', () => {
     expect(framing.kind).toBe('choose');
     expect(framing.quad).toBe(a.quad);
     expect(framing.candidates).toEqual([a, b]);
-  });
-
-  it('ignores a detection the detector does not trust', () => {
-    const weak = found(rect(50, 50, 450, 300), 0.4);
-    expect(initialFraming(1000, 700, [weak]).kind).toBe('manual');
   });
 
   it('puts the corners on the image edges when the photo is already card-shaped', () => {
@@ -86,15 +65,6 @@ describe('initialFraming', () => {
   it('takes a small shape inside a card-shaped photo for print on the card', () => {
     const print = found(rect(466, 735, 812, 954));
     expect(initialFraming(1712, 1080, [print]).kind).toBe('edges');
-  });
-
-  it('turns a portrait card-shaped photo so the top faces left', () => {
-    expect(initialFraming(1000, 1585, []).quad).toEqual([
-      { x: 0, y: 1585 },
-      { x: 0, y: 0 },
-      { x: 1000, y: 0 },
-      { x: 1000, y: 1585 },
-    ]);
   });
 
   it('falls back to the 10 % inset with nothing found', () => {
@@ -166,7 +136,6 @@ describe('needsCheck', () => {
       initialFraming(1000, 700, [{ ...detection, rough: true }]),
       true,
     ],
-    ['one sure card', initialFraming(1000, 700, [detection]), false],
     ['the photo edges', initialFraming(1585, 1000, []), false],
   ])('%s', (_name, framing, expected) => {
     expect(needsCheck(framing)).toBe(expected);

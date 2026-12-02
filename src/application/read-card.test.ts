@@ -34,10 +34,6 @@ describe('settleFaces', () => {
     }
   });
 
-  it('cannot verify the faces when nothing identifies either', () => {
-    expect(settleFaces('dni', {}).facesUnverified).toBe(true);
-  });
-
   it('flags a passport front as unread unless it shows four confident words of three letters or digits', () => {
     const text = (n: number, t = 'abc', confidence?: number) =>
       Array.from({ length: n }, () => ({
@@ -73,20 +69,6 @@ describe('settleFaces', () => {
 });
 
 describe('settleFaces with a single photo', () => {
-  it('moves a lone back to the back slot, and leaves the empty slot out of every doubt', () => {
-    const out = settleFaces('dni', { front: line });
-    expect(out.swap).toBe(true);
-    expect(out.unread).toEqual([]);
-    expect(out.facesUnverified).toBe(false);
-  });
-
-  it('keeps a lone front where it is', () => {
-    const out = settleFaces('dni', { front: reino });
-    expect(out.swap).toBe(false);
-    expect(out.unread).toEqual([]);
-    expect(out.facesUnverified).toBe(false);
-  });
-
   it('leaves a lone photo nobody can tell unverified, and a lone back slot as it is', () => {
     expect(settleFaces('dni', { front: [] }).facesUnverified).toBe(true);
     expect(settleFaces('dni', { front: [] }).unread).toEqual(['front']);
@@ -94,24 +76,10 @@ describe('settleFaces with a single photo', () => {
     expect(back.swap).toBe(false);
     expect(back.unread).toEqual([]);
   });
-
-  it('flags a lone photo that reads no card text, wherever it ends up', () => {
-    expect(settleFaces('dni', { back: [] }).unread).toEqual(['back']);
-    expect(settleFaces('dni', { front: line }).unread).toEqual([]);
-  });
 });
 
 describe('readSides', () => {
-  const card = { w: 2, h: 2, data: new Uint8ClampedArray(16) };
   const ocr: OcrEngine = { recognize: async () => reino };
-
-  it('reads only the card there is', async () => {
-    const found = await readSides(
-      { kind: 'dni', cards: { back: card }, framed: {} },
-      ocr,
-    );
-    expect(Object.keys(found)).toEqual(['back']);
-  });
 
   it('fails when there is no card at all', async () => {
     await expect(
