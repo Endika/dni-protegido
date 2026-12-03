@@ -8,6 +8,13 @@ export default defineConfig({
     passWithNoTests: true,
     testTimeout: 30000,
     coverage: {
+      thresholds: {
+        autoUpdate: (value: number) => Math.floor(value),
+        lines: 61,
+        branches: 67,
+        functions: 67,
+        statements: 63,
+      },
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: ['src/**/*.ts'],
