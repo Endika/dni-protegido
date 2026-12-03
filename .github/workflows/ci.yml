@@ -41,9 +41,12 @@ jobs:
         run: |
           files=$(scripts/mutation-targets.sh "$BASE")
           echo "files=$files" >> "$GITHUB_OUTPUT"
-          # Every export test reaches the hidden mark; its own unit tests kill its mutants within the time limit.
-          if [ -n "$files" ] && ! tr , '\n' <<<"$files" | grep -qv '^src/domain/hidden-mark/'; then
+          # Every export test reaches the hidden mark and the seal fingerprint; their own unit tests kill their mutants within the time limit.
+          only() { [ -n "$files" ] && ! tr , '\n' <<<"$files" | grep -qv "$1"; }
+          if only '^src/domain/hidden-mark/'; then
             echo "tests=src/domain/hidden-mark/*.test.ts" >> "$GITHUB_OUTPUT"
+          elif only '^src/domain/seal/fingerprint\.ts$'; then
+            echo "tests=src/domain/seal/fingerprint.test.ts" >> "$GITHUB_OUTPUT"
           fi
       - name: Mutation test the changed logic
         if: steps.targets.outputs.files != ''
