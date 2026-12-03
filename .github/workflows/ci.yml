@@ -46,11 +46,13 @@ jobs:
           if only '^src/domain/hidden-mark/'; then
             echo "tests=src/domain/hidden-mark/*.test.ts" >> "$GITHUB_OUTPUT"
           elif only '^src/domain/seal/fingerprint\.ts$'; then
+            # Even with only its own tests, its mutants over real images overrun 40 minutes.
             echo "tests=src/domain/seal/fingerprint.test.ts" >> "$GITHUB_OUTPUT"
+            echo "minutes=120" >> "$GITHUB_OUTPUT"
           fi
       - name: Mutation test the changed logic
         if: steps.targets.outputs.files != ''
-        timeout-minutes: 40
+        timeout-minutes: ${{ fromJSON(steps.targets.outputs.minutes || '40') }}
         env:
           FILES: ${{ steps.targets.outputs.files }}
           STRYKER_TESTS: ${{ steps.targets.outputs.tests }}
