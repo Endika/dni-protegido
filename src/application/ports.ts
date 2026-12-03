@@ -8,7 +8,7 @@ export interface KeyStore {
   verify(data: Uint8Array, sig: Uint8Array): Promise<boolean>;
 }
 
-export type RegistrySides = 'front' | 'back' | 'both';
+type RegistrySides = 'front' | 'back' | 'both';
 
 export interface RegistryEntry {
   readonly code: number;

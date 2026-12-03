@@ -142,20 +142,6 @@ function onFlatGround(all: ReturnType<typeof sideSamples>) {
     });
 }
 
-/** Share of one side, from `from` to `to`, that lies on a consistent edge. */
-export function sideShare(
-  img: Working,
-  from: Point,
-  to: Point,
-  sampling: Sampling,
-): number {
-  const flags = supported(
-    sideSamples(img, from, to, sampling),
-    sampling.contrast,
-  );
-  return flags.filter(Boolean).length / flags.length;
-}
-
 /** How much of each side of a clockwise quad lies on an edge between two different colours. */
 export function sideSupport(img: Working, q: Quad, sampling = FINE): Support {
   const raw = q.map((p, i) => sideSamples(img, p, q[(i + 1) % 4]!, sampling));

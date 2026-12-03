@@ -13,7 +13,7 @@ import {
   type Tint,
 } from './scenes';
 
-export type SceneKind = 'photo' | 'scan' | 'rotated' | 'cropped' | 'free';
+type SceneKind = 'photo' | 'scan' | 'rotated' | 'cropped' | 'free';
 
 export interface Case {
   name: string;

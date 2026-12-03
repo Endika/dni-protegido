@@ -1,4 +1,4 @@
-export const DB_NAME = 'dni-protegido';
+const DB_NAME = 'dni-protegido';
 export const KEYS_STORE = 'keys';
 export const REGISTRY_STORE = 'registry';
 

@@ -5,7 +5,7 @@ import type { Quad } from '../../src/domain/geometry/quad';
 import type { Raster } from '../../src/domain/image/pixels';
 
 /** Published PRADO specimens (synthetic persons); kept outside the repository. */
-export const SPECIMEN_DIR = join(
+const SPECIMEN_DIR = join(
   process.env['HOME'] ?? '',
   'workspace/dni-protegido-notes/specimens',
 );

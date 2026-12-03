@@ -13,7 +13,7 @@ import { ICONS, el, icon } from '../components/dom';
 import { forDoc } from '../flow';
 import { t } from '../i18n';
 
-export const STRAIGHT_W = 240;
+const STRAIGHT_W = 240;
 const straightHeight = (kind: DocKind) =>
   Math.round((STRAIGHT_W * cardHeightOf(kind)) / CARD_W);
 

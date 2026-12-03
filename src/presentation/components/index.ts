@@ -23,10 +23,6 @@ export function primaryButton(label: string, onClick?: () => void) {
   return button;
 }
 
-export function card() {
-  return el('div', 'card');
-}
-
 export type BwMode = 'bw' | 'color';
 
 export function toggleBwColor(mode: BwMode, onChange: (mode: BwMode) => void) {
