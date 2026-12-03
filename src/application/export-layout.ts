@@ -6,8 +6,8 @@ import type { DocKind } from '../domain/geometry/document';
 import type { SealCorner, SealPart } from '../domain/seal/placement';
 
 export const BOX_FILL: [number, number, number] = [29, 42, 71];
-export const COMBINED_GAP = 24;
-export const COMBINED_H = 2 * CARD_H + COMBINED_GAP;
+const COMBINED_GAP = 24;
+const COMBINED_H = 2 * CARD_H + COMBINED_GAP;
 
 const QR_MARGIN = Math.round(0.02 * CARD_H);
 

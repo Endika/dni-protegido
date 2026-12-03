@@ -18,7 +18,7 @@ export const otherSide = (s: Side): Side => (s === 'front' ? 'back' : 'front');
 export const sidesOf = (kind: DocKind): readonly Side[] =>
   kind === 'passport' ? ['front'] : ['front', 'back'];
 
-export interface FramedSide {
+interface FramedSide {
   raster: Raster;
   quad: Quad;
 }
