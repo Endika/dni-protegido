@@ -11,62 +11,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run type:check
-
-  test:
-    runs-on: ubuntu-latest
-    needs: quality
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npm run test:coverage
-
-  build:
-    runs-on: ubuntu-latest
-    needs: quality
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npm run build
-
-  e2e:
-    runs-on: ubuntu-latest
-    needs: quality
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
-        env:
-          CI: 'true'
+  ci:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: Endika/.github/.github/workflows/web-ci.yml@v1
+    with:
+      test-script: test:coverage
+      e2e: true
+      # The mutation job below needs its own Stryker install and test selection.
+      mutation: false
 
   mutation:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    needs: quality
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,13 +55,3 @@ jobs:
           # Stryker lives apart from the project, so its Babel never meets the one the build pulls in.
           npm i --prefix "$RUNNER_TEMP/stryker" @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1 typescript@^6
           "$RUNNER_TEMP/stryker/node_modules/.bin/stryker" run --mutate "$FILES"
-
-  all-green:
-    name: all-green
-    needs: [quality, test, build, e2e, mutation]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: every required job must have succeeded
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
