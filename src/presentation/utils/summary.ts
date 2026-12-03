@@ -50,13 +50,13 @@ const SIDES_LABEL = {
   both: 'share.both',
 } as const;
 
-export function shareLabel(share: ShareChoice, say: Say): string {
+function shareLabel(share: ShareChoice, say: Say): string {
   const sides = say(SIDES_LABEL[share.sides]);
   if (share.sides !== 'both') return sides;
   return `${sides} · ${say(share.combined ? 'share.combined' : 'share.separate')}`;
 }
 
-export function sharedBoxes(i: Pick<SummaryInput, 'boxes' | 'share'>) {
+function sharedBoxes(i: Pick<SummaryInput, 'boxes' | 'share'>) {
   return sharedSides(i.share).flatMap((side) => i.boxes[side]);
 }
 

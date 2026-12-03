@@ -10,7 +10,7 @@ import type { Raster } from '../../src/domain/image/pixels';
  * optionally with the highest luma that counts as printed ink there (110 when
  * left out; faint prints such as the ghost date and the IDESP window need more).
  */
-export type Window =
+type Window =
   | readonly [number, number, number, number]
   | readonly [number, number, number, number, number];
 
@@ -185,7 +185,7 @@ function underBox(rgb: Buffer, w: number, h: number, x: number, y: number) {
  * Share of the printed ink inside `window` of the face that the exported card
  * (RGB, `top` rows down the stacked image) shows under a box.
  */
-export function coveredShare(
+function coveredShare(
   face: Raster,
   rgb: Buffer,
   size: { w: number; h: number },
@@ -224,7 +224,7 @@ const BLOCK = 24;
  * box covers. A card turned the wrong way, or framed off its edges, scores
  * low even when the boxes happen to sit where the zones are.
  */
-export function likeness(
+function likeness(
   face: Raster,
   rgb: Buffer,
   size: { w: number; h: number },
@@ -268,7 +268,7 @@ const INK_BELOW_BLOCK = 50;
  * box covers. A back keeps little uncovered print and much flat ground, which
  * blurs plain luma; its few lines of text tell its way up clearly.
  */
-export function inkLikeness(
+function inkLikeness(
   face: Raster,
   rgb: Buffer,
   size: { w: number; h: number },
@@ -329,7 +329,7 @@ export function inkLikeness(
  * of the face (cut in 4 px blocks, so JPEG noise does not count): print that
  * stays visible tells the way up even where boxes cover everything else.
  */
-export function windowLikeness(
+function windowLikeness(
   face: Raster,
   rgb: Buffer,
   size: { w: number; h: number },
@@ -366,8 +366,8 @@ export function windowLikeness(
   return va === 0 || vb === 0 ? 0 : cov / Math.sqrt(va * vb);
 }
 
-export const COVERED = 0.9;
-export const VISIBLE = 0.25;
+const COVERED = 0.9;
+const VISIBLE = 0.25;
 
 export const upsideDown = (r: Raster): Raster => {
   const data = new Uint8ClampedArray(r.data.length);
@@ -429,7 +429,7 @@ export function exportProblems(
 }
 
 /** A zone counts as covered only when next to none of its print shows: the windows are the measured ink, so this is a near-zero residual. */
-export const PASSPORT_COVERED = 0.99;
+const PASSPORT_COVERED = 0.99;
 
 export interface PassportZones {
   cover: Record<string, Window>;

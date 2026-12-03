@@ -21,7 +21,7 @@ export const PASSPORT_COVER = {
   birthplace: at(183, 197, 337, 208.5),
 } as const;
 
-export const PASSPORT_KEEP = {
+const PASSPORT_KEEP = {
   passportNumber: at(440, 50, 590, 76),
   birthDate: at(486, 143, 590, 156),
 } as const;

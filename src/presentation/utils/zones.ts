@@ -23,7 +23,7 @@ export interface ZoneGroup {
   readonly n: number | undefined;
 }
 
-export function zoneKeyOf(box: Box): ZoneKey {
+function zoneKeyOf(box: Box): ZoneKey {
   return box.zone === 'issueDate' || box.zone === 'expiryDate'
     ? 'dates'
     : box.zone;
