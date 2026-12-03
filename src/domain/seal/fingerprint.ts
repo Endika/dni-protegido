@@ -2,7 +2,7 @@ import { CARD_H, CARD_W } from '../geometry/homography';
 import { luma, type Raster } from '../image/pixels';
 import type { Rect } from '../masking/boxes';
 
-export const GRID_X = 24;
+const GRID_X = 24;
 const GRID_Y_SINGLE = 15;
 const SUB = 8;
 const BITS_PER_CELL = 3;
