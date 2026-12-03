@@ -1,7 +1,7 @@
 export type Verdict =
   'intact-yours' | 'yours-altered' | 'invalid-signature' | 'no-seal';
 
-export const ALTERED_AT_CELLS = 2;
+const ALTERED_AT_CELLS = 2;
 
 export function decideVerdict(i: {
   sigValid: boolean;

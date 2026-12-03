@@ -3,7 +3,7 @@ import { isMrzText, type OcrWord } from './match';
 import { detectModel } from './model';
 
 /** Quarter turns tried, in order: as it is, upside down, then the two sideways ones. */
-export const TURNS_TO_TRY = [0, 2, 1, 3] as const;
+const TURNS_TO_TRY = [0, 2, 1, 3] as const;
 /** Corners whose first side is this much longer than the next already hold the card the long way. */
 const LANDSCAPE = 1.2;
 
