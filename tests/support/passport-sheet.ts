@@ -158,7 +158,7 @@ async function spreadImage(
   };
 }
 
-export interface SheetSpread {
+interface SheetSpread {
   /** Where the data page is on the sheet, clockwise from its top-left corner as the booklet stands (the top of the print faces left). */
   data: Quad;
   /** The facing page, in the same order. */

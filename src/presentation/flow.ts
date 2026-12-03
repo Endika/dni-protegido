@@ -92,7 +92,7 @@ export interface Draft {
   selected: string | undefined;
 }
 
-export interface Result {
+interface Result {
   code: number;
   images: readonly Raster[];
   parts: readonly ImagePart[];
@@ -162,7 +162,7 @@ export const forDoc = (
 /** The sides a document has (a passport shows only its data page) and the one that is not `side`. */
 export { otherSide, sidesOf };
 
-export const modelOf = (kind: DocKind): Model =>
+const modelOf = (kind: DocKind): Model =>
   kind === 'passport' ? 'passport' : 'dni4';
 
 /**

@@ -6,7 +6,7 @@ import { fromIsoDate } from '../flow';
 import type { MessageKey } from '../i18n';
 import type { Say } from './summary';
 
-export type Tone = 'ok' | 'alert' | 'neutral';
+type Tone = 'ok' | 'alert' | 'neutral';
 
 export interface VerdictView {
   tone: Tone;

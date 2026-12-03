@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.mjs", "vitest.stryker.config.ts"],
+  "ignoreDependencies": ["@tesseract.js-data/spa"]
+}

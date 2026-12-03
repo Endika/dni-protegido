@@ -3,8 +3,8 @@ import { putRaster } from './put-raster';
 
 import { setJfifDensity } from '../../domain/export/jfif-density';
 
-export const JPEG_QUALITY = 0.85;
-export const PRINT_DPI = 508;
+const JPEG_QUALITY = 0.85;
+const PRINT_DPI = 508;
 const DOWNLOAD_GAP_MS = 400;
 const urls = new Set<string>();
 
