@@ -27,7 +27,7 @@ export const MIN_OPACITY = 0.22;
 export const DEFAULT_OPACITY = 0.35;
 export const CHAR_WIDTH = 11;
 export const LINE_HEIGHT = 22;
-export const FIELD_MAX = 40;
+const FIELD_MAX = 40;
 
 const BASE_ANGLE_DEG = -24;
 const ANGLE_JITTER_DEG = 3;
