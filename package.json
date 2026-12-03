@@ -27,6 +27,8 @@
     "prepare": "husky"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@playwright/test": "^1.65.1",
     "@tesseract.js-data/spa": "1.0.0",
     "@types/node": "^26.6.6",
