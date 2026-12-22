@@ -244,11 +244,9 @@ function roundedDistance(
 ): number {
   const qx = Math.abs(u - w / 2) - (w / 2 - radius);
   const qy = Math.abs(v - h / 2) - (h / 2 - radius);
-  return (
-    Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
-    Math.min(Math.max(qx, qy), 0) -
-    radius
-  );
+  const ox = Math.max(qx, 0);
+  const oy = Math.max(qy, 0);
+  return Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - radius;
 }
 
 function sample(tex: Raster, u: number, v: number, out: number[]): void {
@@ -258,11 +256,13 @@ function sample(tex: Raster, u: number, v: number, out: number[]): void {
   const y0 = Math.floor(y);
   const fx = x - x0;
   const fy = y - y0;
+  const { data, w } = tex;
+  const top = (y0 * w + x0) * 4;
+  const bottom = top + w * 4;
   for (let k = 0; k < 3; k++) {
-    const at = (xx: number, yy: number) => tex.data[(yy * tex.w + xx) * 4 + k]!;
     out[k] =
-      (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) +
-      (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+      (data[top + k]! * (1 - fx) + data[top + 4 + k]! * fx) * (1 - fy) +
+      (data[bottom + k]! * (1 - fx) + data[bottom + 4 + k]! * fx) * fy;
   }
 }
 
