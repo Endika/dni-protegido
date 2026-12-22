@@ -8,7 +8,7 @@ import { formatCode } from '../../src/domain/copy-code/code';
 import type { KeyStore } from '../../src/application/ports';
 import { createQrCodec } from '../../src/infrastructure/qr/qr-codec';
 import { fakeRegistry } from '../support/fakes';
-import { addOtherFace } from '../support/steps';
+import { addOtherFace, skipReading } from '../support/steps';
 import { makeCard } from '../support/synth';
 
 /** 48 px touch targets; layout can land a hair under on sub-pixel boundaries. */
@@ -33,7 +33,14 @@ async function card(seed: number) {
   return path;
 }
 
-async function toReview(page: Page, seeds: [number, number] = [21, 22]) {
+async function toReview(
+  page: Page,
+  {
+    seeds = [21, 22],
+    reading = false,
+  }: { seeds?: [number, number]; reading?: boolean } = {},
+) {
+  if (!reading) await skipReading(page);
   await page.goto('/dni-protegido/');
   await page.getByRole('button', { name: 'Elegir de la galería' }).click();
   for (const [i, seed] of seeds.entries()) {
@@ -227,7 +234,7 @@ test('both sides, one image: a JPEG at 508 dpi whose seal is intact and yours', 
   page.on('request', (r) =>
     requests.push({ method: r.method(), url: r.url() }),
   );
-  await toReview(page);
+  await toReview(page, { reading: true });
   await expect(page.getByText('Paso 2 de 4')).toBeVisible();
 
   const signature = page.getByRole('button', { name: 'Firma' });
@@ -291,7 +298,7 @@ const withoutEngine = (cached: readonly string[]) =>
 test('two images, then Empezar de nuevo leaves no image bytes anywhere', async ({
   page,
 }) => {
-  await toReview(page, [23, 24]);
+  await toReview(page, { seeds: [23, 24], reading: true });
   const before = await imageStorage(page);
   await fillFields(page, 'Banco');
   await page.getByRole('radio', { name: 'Las dos' }).check();
@@ -480,7 +487,7 @@ test('every step fits 320 px with no horizontal scroll', async ({ page }) => {
         document.documentElement.scrollWidth -
         document.documentElement.clientWidth,
     );
-  await toReview(page);
+  await toReview(page, { reading: true });
   expect(await overflow()).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'Añadir zona' }).click();
   expect(await overflow()).toBeLessThanOrEqual(0);
@@ -630,7 +637,7 @@ test('the fields step previews both sides with the seal where it is put, and the
 test('without the seal the copy keeps its code and Comprobar says so', async ({
   page,
 }) => {
-  await toReview(page, [25, 26]);
+  await toReview(page, { seeds: [25, 26] });
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText('Más opciones del sello').click();
   await page.getByRole('button', { name: 'Sin sello' }).click();

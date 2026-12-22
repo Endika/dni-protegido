@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Download, type Page } from '@playwright/test';
 import sharp from 'sharp';
-import { addOtherFace } from '../support/steps';
+import { addOtherFace, skipReading } from '../support/steps';
 import { makeCard } from '../support/synth';
 
 const dir = mkdtempSync(join(tmpdir(), 'dni-check-'));
@@ -88,6 +88,7 @@ async function shot(page: Page, name: string) {
 }
 
 test('check, registry and help', async ({ page }) => {
+  await skipReading(page);
   const exported = await protectOne(page);
   const exportedPath = join(dir, 'exported.jpg');
   writeFileSync(exportedPath, exported);
