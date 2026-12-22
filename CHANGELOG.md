@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/Endika/dni-protegido/compare/v1.0.1...v1.0.2) (2026-12-22)
+
+
+### Performance Improvements
+
+* **detect:** measure each candidate's edges once ([f089898](https://github.com/Endika/dni-protegido/commit/f08989886001fb66ef2e101513d3a2490b232155))
+
 ## [1.0.1](https://github.com/Endika/dni-protegido/compare/v1.0.0...v1.0.1) (2026-12-01)
 
 
