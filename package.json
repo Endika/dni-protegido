@@ -20,6 +20,7 @@
     "format": "prettier --write \"**/*.{ts,js,json,css,md}\"",
     "format:check": "prettier --check \"**/*.{ts,js,json,css,md}\"",
     "test:run": "vitest run",
+    "test:changed": "vitest run --changed --passWithNoTests",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
