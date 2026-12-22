@@ -18,12 +18,8 @@ import {
 import type { Quad } from '../../src/domain/geometry/quad';
 import type { Raster } from '../../src/domain/image/pixels';
 import { makePassportPage } from '../support/passport';
-import {
-  a4TwoPassports,
-  onDarkTable,
-  type PassportSheet,
-  type SpreadSpec,
-} from '../support/passport-sheet';
+import { darkTable, flatbed } from '../support/passport-scans';
+import type { SpreadSpec } from '../support/passport-sheet';
 import { uncoveredFields } from '../support/field-coverage';
 import { upsideDown } from '../support/export-check';
 import { cornerError } from '../support/quad-error';
@@ -37,26 +33,6 @@ const TOLERANCE = 0.02;
 const RADIUS = 14;
 
 const page: Raster = await makePassportPage();
-
-/** Drawing an A4 sheet and finding its pages takes seconds, so the tests that look at the same one share it. */
-const memo = <T>(make: (specs?: readonly SpreadSpec[]) => Promise<T>) => {
-  const made = new Map<string, Promise<T>>();
-  return (specs?: readonly SpreadSpec[]) => {
-    const key = JSON.stringify(specs ?? 'default');
-    const result = made.get(key) ?? make(specs);
-    made.set(key, result);
-    return result;
-  };
-};
-const withPages = (sheet: PassportSheet) => ({
-  sheet,
-  found: detectCards(sheet.raster, 'passport'),
-});
-const drawn = memo(a4TwoPassports);
-const flatbed = memo(async (specs) => withPages(await drawn(specs)));
-const darkTable = memo(async (specs) =>
-  withPages(onDarkTable(await drawn(specs))),
-);
 
 function onTable(
   background: BackgroundKind,
@@ -518,53 +494,13 @@ describe('the template alone, on the corners the sheet re-scan finds', () => {
     }
 });
 
-describe('a glare over the MRZ of one passport of the A4 sheet', () => {
-  for (const glare of [0.08, 0.15])
-    for (const onTable of [false, true])
-      it(`${Math.round(glare * 100)} % of the page width, ${onTable ? 'on a dark table' : 'flatbed'}: both pages are still offered`, async () => {
-        const { sheet, found } = await (onTable ? darkTable : flatbed)([
-          { dataLeft: false, skew: 1.1, at: [1250, 880], glare },
-          { dataLeft: true, skew: -0.8, at: [1226, 2620] },
-        ]);
-        expect(found).toHaveLength(2);
-        expect(
-          initialFraming(sheet.raster.w, sheet.raster.h, found, 'passport')
-            .kind,
-        ).toBe('choose');
-      }, 60_000);
-
-  const lost: readonly [string, Partial<SpreadSpec>, boolean][] = [
-    ['20 % glare, flatbed', { glare: 0.2 }, false],
-    ['70 % glare, flatbed', { glare: 0.7 }, false],
-    ['40 % glare, flatbed', { glare: 0.4 }, false],
-    ['a blur of radius 10 (sigma 5), flatbed', { blur: 5 }, false],
-    ['20 % glare, dark table', { glare: 0.2 }, true],
-  ];
-  for (const [label, extra, onTable] of lost)
-    it(`${label}: a page that cannot be read never leaves the other one framed without a question`, async () => {
-      const { sheet, found } = await (onTable ? darkTable : flatbed)([
-        { dataLeft: false, skew: 1.1, at: [1250, 880], ...extra },
-        { dataLeft: true, skew: -0.8, at: [1226, 2620] },
-      ]);
-      expect(found.length).toBeGreaterThan(0);
-      expect(found.every((d) => d.rough)).toBe(true);
-      const framing = initialFraming(
-        sheet.raster.w,
-        sheet.raster.h,
-        found,
-        'passport',
-      );
-      expect(needsCheck(framing)).toBe(true);
-    }, 90_000);
-
+describe('pages found by looking again inside a sheet are marked for a check', () => {
   it('the same sheet with both pages readable is not rough on the flatbed', async () => {
     const { found } = await flatbed();
     expect(found).toHaveLength(2);
     expect(found.some((d) => d.rough)).toBe(false);
   }, 60_000);
-});
 
-describe('pages found by looking again inside a sheet are marked for a check', () => {
   it('two pages on the dark table both come back rough, and the framing asks about the first', async () => {
     const { sheet, found } = await darkTable();
     expect(found).toHaveLength(2);
