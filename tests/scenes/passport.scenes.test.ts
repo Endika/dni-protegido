@@ -21,6 +21,7 @@ import { makePassportPage } from '../support/passport';
 import {
   a4TwoPassports,
   onDarkTable,
+  type PassportSheet,
   type SpreadSpec,
 } from '../support/passport-sheet';
 import { uncoveredFields } from '../support/field-coverage';
@@ -36,6 +37,26 @@ const TOLERANCE = 0.02;
 const RADIUS = 14;
 
 const page: Raster = await makePassportPage();
+
+/** Drawing an A4 sheet and finding its pages takes seconds, so the tests that look at the same one share it. */
+const memo = <T>(make: (specs?: readonly SpreadSpec[]) => Promise<T>) => {
+  const made = new Map<string, Promise<T>>();
+  return (specs?: readonly SpreadSpec[]) => {
+    const key = JSON.stringify(specs ?? 'default');
+    const result = made.get(key) ?? make(specs);
+    made.set(key, result);
+    return result;
+  };
+};
+const withPages = (sheet: PassportSheet) => ({
+  sheet,
+  found: detectCards(sheet.raster, 'passport'),
+});
+const drawn = memo(a4TwoPassports);
+const flatbed = memo(async (specs) => withPages(await drawn(specs)));
+const darkTable = memo(async (specs) =>
+  withPages(onDarkTable(await drawn(specs))),
+);
 
 function onTable(
   background: BackgroundKind,
@@ -375,9 +396,8 @@ describe('an A4 scan with two open passports, each lying on its side', () => {
   ];
   for (const [label, specs] of variants) {
     it(`${label}: both data pages are offered, top one first, straightened upright; no spread, facing page or sheet`, async () => {
-      const sheet = await a4TwoPassports(specs);
+      const { sheet, found } = await flatbed(specs);
       const { raster } = sheet;
-      const found = detectCards(raster, 'passport');
       expect(found).toHaveLength(2);
       const framing = initialFraming(raster.w, raster.h, found, 'passport');
       expect(framing.kind).toBe('choose');
@@ -403,10 +423,9 @@ describe('an A4 scan with two open passports, each lying on its side', () => {
   }
 
   it('one spread alone is a single data page, with no picker', async () => {
-    const sheet = await a4TwoPassports([
+    const { sheet, found } = await flatbed([
       { dataLeft: false, skew: 1.1, at: [1250, 1700] },
     ]);
-    const found = detectCards(sheet.raster, 'passport');
     expect(found).toHaveLength(1);
     expect(
       cornerError(
@@ -423,14 +442,11 @@ describe('a photo of the printed scan on a dark table, the sheet edge in view', 
   for (const dataLeft of [false, true]) {
     const side = dataLeft ? 'left' : 'right';
     it(`data pages on the ${side} of their spreads: both are offered, and neither the sheet nor a facing page is`, async () => {
-      const sheet = onDarkTable(
-        await a4TwoPassports([
-          { dataLeft, skew: 1.1, at: [1250, 880] },
-          { dataLeft, skew: -0.8, at: [1226, 2620] },
-        ]),
-      );
+      const { sheet, found } = await darkTable([
+        { dataLeft, skew: 1.1, at: [1250, 880] },
+        { dataLeft, skew: -0.8, at: [1226, 2620] },
+      ]);
       const { raster } = sheet;
-      const found = detectCards(raster, 'passport');
       expect(found).toHaveLength(2);
       expect(initialFraming(raster.w, raster.h, found, 'passport').kind).toBe(
         'choose',
@@ -466,8 +482,7 @@ describe('a photo of the printed scan on a dark table, the sheet edge in view', 
   }
 
   it('the whole sheet, with the lines of two passports in its band rows, is not a page with an MRZ band', async () => {
-    const sheet = onDarkTable(await a4TwoPassports());
-    const { raster } = sheet;
+    const { raster } = (await darkTable()).sheet;
     const edge = 300;
     const all: Quad = uprightOrder([
       { x: edge, y: edge },
@@ -483,12 +498,10 @@ describe('the template alone, on the corners the sheet re-scan finds', () => {
   for (const dataLeft of [false, true])
     for (const onTable of [false, true]) {
       it(`data pages on the ${dataLeft ? 'left' : 'right'}, ${onTable ? 'photographed on a dark table' : 'flatbed'}: every default field is inside a box`, async () => {
-        const flat = await a4TwoPassports([
+        const { sheet, found } = await (onTable ? darkTable : flatbed)([
           { dataLeft, skew: 1.1, at: [1250, 880] },
           { dataLeft, skew: -0.8, at: [1226, 2620] },
         ]);
-        const sheet = onTable ? onDarkTable(flat) : flat;
-        const found = detectCards(sheet.raster, 'passport');
         expect(found).toHaveLength(2);
         for (const d of found) {
           const truth = sheet.spreads
@@ -509,12 +522,10 @@ describe('a glare over the MRZ of one passport of the A4 sheet', () => {
   for (const glare of [0.08, 0.15])
     for (const onTable of [false, true])
       it(`${Math.round(glare * 100)} % of the page width, ${onTable ? 'on a dark table' : 'flatbed'}: both pages are still offered`, async () => {
-        const flat = await a4TwoPassports([
+        const { sheet, found } = await (onTable ? darkTable : flatbed)([
           { dataLeft: false, skew: 1.1, at: [1250, 880], glare },
           { dataLeft: true, skew: -0.8, at: [1226, 2620] },
         ]);
-        const sheet = onTable ? onDarkTable(flat) : flat;
-        const found = detectCards(sheet.raster, 'passport');
         expect(found).toHaveLength(2);
         expect(
           initialFraming(sheet.raster.w, sheet.raster.h, found, 'passport')
@@ -531,12 +542,10 @@ describe('a glare over the MRZ of one passport of the A4 sheet', () => {
   ];
   for (const [label, extra, onTable] of lost)
     it(`${label}: a page that cannot be read never leaves the other one framed without a question`, async () => {
-      const flat = await a4TwoPassports([
+      const { sheet, found } = await (onTable ? darkTable : flatbed)([
         { dataLeft: false, skew: 1.1, at: [1250, 880], ...extra },
         { dataLeft: true, skew: -0.8, at: [1226, 2620] },
       ]);
-      const sheet = onTable ? onDarkTable(flat) : flat;
-      const found = detectCards(sheet.raster, 'passport');
       expect(found.length).toBeGreaterThan(0);
       expect(found.every((d) => d.rough)).toBe(true);
       const framing = initialFraming(
@@ -549,8 +558,7 @@ describe('a glare over the MRZ of one passport of the A4 sheet', () => {
     }, 90_000);
 
   it('the same sheet with both pages readable is not rough on the flatbed', async () => {
-    const flat = await a4TwoPassports();
-    const found = detectCards(flat.raster, 'passport');
+    const { found } = await flatbed();
     expect(found).toHaveLength(2);
     expect(found.some((d) => d.rough)).toBe(false);
   }, 60_000);
@@ -558,8 +566,7 @@ describe('a glare over the MRZ of one passport of the A4 sheet', () => {
 
 describe('pages found by looking again inside a sheet are marked for a check', () => {
   it('two pages on the dark table both come back rough, and the framing asks about the first', async () => {
-    const sheet = onDarkTable(await a4TwoPassports());
-    const found = detectCards(sheet.raster, 'passport');
+    const { sheet, found } = await darkTable();
     expect(found).toHaveLength(2);
     expect(found.every((d) => d.rough)).toBe(true);
     const framing = initialFraming(
@@ -573,10 +580,9 @@ describe('pages found by looking again inside a sheet are marked for a check', (
   }, 60_000);
 
   it('the sheet on a dark table: the pages come back rough, and a lone one asks for its corners to be checked', async () => {
-    const sheet = onDarkTable(
-      await a4TwoPassports([{ dataLeft: false, skew: 1.1, at: [1250, 1700] }]),
-    );
-    const found = detectCards(sheet.raster, 'passport');
+    const { sheet, found } = await darkTable([
+      { dataLeft: false, skew: 1.1, at: [1250, 1700] },
+    ]);
     expect(found).toHaveLength(1);
     expect(found[0]!.rough).toBe(true);
     expect(
