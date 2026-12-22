@@ -103,6 +103,14 @@ export function edgeMap(img: Working): EdgeMap {
   return { w, h, mag, dir };
 }
 
+/** Math.hypot guards against overflows no colour can cause, and takes several times longer. */
+export function distance(a: Float32Array, b: Float32Array): number {
+  const dr = a[0]! - b[0]!;
+  const dg = a[1]! - b[1]!;
+  const db = a[2]! - b[2]!;
+  return Math.sqrt(dr * dr + dg * dg + db * db);
+}
+
 /** Colour at a fractional position, bilinear, clamped to the image. */
 export function colourAt(
   img: Working,
@@ -118,11 +126,16 @@ export function colourAt(
   const y1 = Math.min(img.h - 1, y0 + 1);
   const fx = cx - x0;
   const fy = cy - y0;
+  const { rgb, w } = img;
+  const topLeft = (y0 * w + x0) * 3;
+  const topRight = (y0 * w + x1) * 3;
+  const bottomLeft = (y1 * w + x0) * 3;
+  const bottomRight = (y1 * w + x1) * 3;
   for (let k = 0; k < 3; k++) {
-    const a = img.rgb[(y0 * img.w + x0) * 3 + k]!;
-    const b = img.rgb[(y0 * img.w + x1) * 3 + k]!;
-    const c = img.rgb[(y1 * img.w + x0) * 3 + k]!;
-    const d = img.rgb[(y1 * img.w + x1) * 3 + k]!;
+    const a = rgb[topLeft + k]!;
+    const b = rgb[topRight + k]!;
+    const c = rgb[bottomLeft + k]!;
+    const d = rgb[bottomRight + k]!;
     out[k] = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
   }
 }

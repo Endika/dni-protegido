@@ -1,5 +1,5 @@
 import type { Point, Quad } from '../quad';
-import { colourAt, type Working } from './image';
+import { colourAt, distance, type Working } from './image';
 
 const REACHES = [1, 2.5] as const;
 const CAP = 60;
@@ -60,14 +60,7 @@ export function edgeStrength(
         p.y + (shift + reach) * n.y,
         outer,
       );
-      sum += Math.min(
-        CAP,
-        Math.hypot(
-          inner[0]! - outer[0]!,
-          inner[1]! - outer[1]!,
-          inner[2]! - outer[2]!,
-        ),
-      );
+      sum += Math.min(CAP, distance(inner, outer));
     }
   }
   return sum / count;

@@ -20,6 +20,7 @@ import {
   COARSE,
   CONTRAST,
   FINE,
+  samplesOf,
   sideSupport,
   type Sampling,
   type Support,
@@ -169,10 +170,23 @@ function bestSupport(
   sampling: Sampling,
   shape: Shape,
 ): Support {
-  const faint = sideSupport(img, quad, sampling);
+  const samples = samplesOf(img, quad, sampling);
+  const faint = sideSupport(img, quad, sampling, samples);
   if (!shape.bookletSeam || sampling.contrast >= CONTRAST) return faint;
-  const plain = sideSupport(img, quad, { ...sampling, contrast: CONTRAST });
+  const plain = sideSupport(
+    img,
+    quad,
+    { ...sampling, contrast: CONTRAST },
+    samples,
+  );
   return strength(plain) > strength(faint) ? plain : faint;
+}
+
+/** What a quad would score with every side fully on an edge. */
+function bestPossible(quad: Quad, img: Working, shape: Shape): number {
+  const fit = aspectFit(rectifiedRatio(quad, img.w, img.h), shape);
+  const area = polygonArea(quad) / (img.w * img.h);
+  return fit * (0.85 + 0.15 * Math.sqrt(area));
 }
 
 export function scoreQuad(
@@ -181,14 +195,11 @@ export function scoreQuad(
   sampling: Sampling = FINE,
   shape: Shape = shapeOf('dni'),
 ): Detection {
-  const fit = aspectFit(rectifiedRatio(quad, img.w, img.h), shape);
-  const area = polygonArea(quad) / (img.w * img.h);
   return {
     quad,
     confidence:
       strength(bestSupport(img, quad, sampling, shape)) *
-      fit *
-      (0.85 + 0.15 * Math.sqrt(area)),
+      bestPossible(quad, img, shape),
   };
 }
 
@@ -492,6 +503,7 @@ function scan(
   const noise = noiseOf(edges);
   const contrast = contrastFor(noise);
   const coarse = findCandidates(img, edges, noise, shape)
+    .filter((q) => bestPossible(q, img, shape) >= 0.8 * MIN_CONFIDENCE)
     .map((q) => scoreQuad(q, img, { ...COARSE, contrast }, shape))
     .filter((d) => d.confidence >= 0.8 * MIN_CONFIDENCE)
     .sort((a, b) => b.confidence - a.confidence);
