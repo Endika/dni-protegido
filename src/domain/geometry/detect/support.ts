@@ -1,5 +1,5 @@
 import type { Point, Quad } from '../quad';
-import { colourAt, type Working } from './image';
+import { colourAt, distance, type Working } from './image';
 
 const ENDS = 0.06;
 const REACH = 3;
@@ -56,7 +56,7 @@ function acrossEdge(
   for (const o of slide) {
     colourAt(img, p.x + (o - REACH) * n.x, p.y + (o - REACH) * n.y, a);
     colourAt(img, p.x + (o + REACH) * n.x, p.y + (o + REACH) * n.y, b);
-    const d = Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+    const d = distance(a, b);
     if (d > best) {
       best = d;
       for (let k = 0; k < 3; k++) {
@@ -125,7 +125,7 @@ function longestRun(flags: readonly boolean[]): number {
 const FLAT_TOLERANCE = 60;
 
 const median = (values: number[]) =>
-  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+  Float32Array.from(values).sort()[Math.floor(values.length / 2)]!;
 
 /**
  * A faint edge only counts when the ground outside the whole quad is one
@@ -142,12 +142,21 @@ function onFlatGround(all: ReturnType<typeof sideSamples>) {
     });
 }
 
-/** How much of each side of a clockwise quad lies on an edge between two different colours. */
-export function sideSupport(img: Working, q: Quad, sampling = FINE): Support {
-  const raw = q.map((p, i) => sideSamples(img, p, q[(i + 1) % 4]!, sampling));
+/** The colours read along each side of a quad: the costly part of its support, the same for any contrast. */
+export const samplesOf = (img: Working, q: Quad, sampling = FINE) =>
+  q.map((p, i) => sideSamples(img, p, q[(i + 1) % 4]!, sampling));
+
+/** How much of each side of a clockwise quad lies on an edge between two different colours. `samples` spares reading them again for another contrast. */
+export function sideSupport(
+  img: Working,
+  q: Quad,
+  sampling = FINE,
+  samples = samplesOf(img, q, sampling),
+): Support {
+  const { contrast } = sampling;
   const checked =
-    sampling.contrast < CONTRAST ? raw.map(onFlatGround(raw.flat())) : raw;
-  const sides = checked.map((samples) => supported(samples, sampling.contrast));
+    contrast < CONTRAST ? samples.map(onFlatGround(samples.flat())) : samples;
+  const sides = checked.map((samples) => supported(samples, contrast));
   const shares = sides.map(
     (flags) => flags.filter(Boolean).length / flags.length,
   );
