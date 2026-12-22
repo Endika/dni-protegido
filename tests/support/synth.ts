@@ -27,7 +27,9 @@ function drawSegment(
         1,
         Math.max(0, ((x - x0) * dx + (y - y0) * dy) / len2),
       );
-      const d = Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy));
+      const ax = x - (x0 + t * dx);
+      const ay = y - (y0 + t * dy);
+      const d = Math.sqrt(ax * ax + ay * ay);
       const c = Math.min(1, Math.max(0, hw + 0.5 - d));
       const i = y * w + x;
       if (c > cov[i]!) cov[i] = c;
@@ -56,8 +58,16 @@ function glyph(
   }
 }
 
-/** Deterministic fake ID-1 card: gradients, fine guilloche lines, a portrait and text-like strokes. */
+const cards = new Map<number, Raster>();
+
+/** Deterministic fake ID-1 card: gradients, fine guilloche lines, a portrait and text-like strokes. Drawn once per seed; each call gets its own copy. */
 export function makeCard(seed: number): Raster {
+  const card = cards.get(seed) ?? drawCard(seed);
+  cards.set(seed, card);
+  return { ...card, data: new Uint8ClampedArray(card.data) };
+}
+
+function drawCard(seed: number): Raster {
   const rnd = mulberry32(seed * 7919 + 13);
   const w = CARD_W;
   const h = CARD_H;
