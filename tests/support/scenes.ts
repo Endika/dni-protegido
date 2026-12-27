@@ -341,7 +341,7 @@ export function addTextBlock(
   const rnd = mulberry32(seed);
   const [x0, y0, x1, y1] = box;
   for (let y = y0; y < y1; y += 46) {
-    for (let x = x0; x < x1 - 30;) {
+    for (let x = x0; x < x1 - 30; ) {
       const len = 20 + Math.floor(rnd() * 90);
       for (let yy = y; yy < y + 14; yy++)
         for (let xx = x; xx < Math.min(x1, x + len); xx++) {

@@ -102,7 +102,7 @@ const findDates = (lines: readonly Line[]): Rect[] => {
   const found: Rect[] = [];
   for (const { words } of lines) {
     // Stryker disable next-line EqualityOperator: at i === words.length nothing is left to read, the loop would only step past the end
-    for (let i = 0; i < words.length;) {
+    for (let i = 0; i < words.length; ) {
       const size = [1, 2, 3].find((n) =>
         DATE.test(
           words

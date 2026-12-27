@@ -782,12 +782,12 @@ button.row:hover {
   border-radius: var(--radius-s);
   background:
     conic-gradient(
-        var(--ink) 25%,
-        transparent 0 50%,
-        var(--ink) 0 75%,
-        transparent 0
-      )
-      0 0 / 14px 14px,
+      var(--ink) 25%,
+      transparent 0 50%,
+      var(--ink) 0 75%,
+      transparent 0
+    )
+    0 0 / 14px 14px,
     var(--surface);
   border: 3px solid var(--ink);
 }

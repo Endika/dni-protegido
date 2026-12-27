@@ -276,11 +276,13 @@ const free: Case[] = [
       return r;
     },
   },
-].map(({ name, make }): Case => ({
-  name: `no card: ${name}`,
-  kind: 'free',
-  build: () => ({ raster: make(), truth: [] }),
-}));
+].map(
+  ({ name, make }): Case => ({
+    name: `no card: ${name}`,
+    kind: 'free',
+    build: () => ({ raster: make(), truth: [] }),
+  }),
+);
 
 export const CASES: readonly Case[] = [
   ...photos,
