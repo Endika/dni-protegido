@@ -1,0 +1,31 @@
+language js(typescript)
+
+// noRestrictedImports sees neither new URL() nor an import() whose path is not a plain string.
+or {
+  `new URL($url, $...)` where {
+    $filename <: r".*src/domain/.*",
+    $url <: r"['\"].*(?:application|infrastructure|presentation)/.*",
+    register_diagnostic(span=$url, message="Domain layer cannot load application, infrastructure or presentation.")
+  },
+  `new URL($url, $...)` where {
+    $filename <: r".*src/application/.*",
+    $url <: r"['\"].*(?:infrastructure|presentation)/.*",
+    register_diagnostic(span=$url, message="Application layer cannot load infrastructure or presentation.")
+  },
+  `new URL($url, $...)` where {
+    $filename <: r".*src/presentation/.*",
+    $url <: r"['\"].*(?:infrastructure)/.*",
+    register_diagnostic(span=$url, message="Presentation receives adapters through AppDeps; only src/main.ts may load infrastructure.")
+  },
+  `new URL($url, $...)` where {
+    $filename <: r".*src/infrastructure/.*",
+    $url <: r"['\"].*(?:presentation)/.*",
+    $url <: not r".*presentation/ports.*",
+    register_diagnostic(span=$url, message="Infrastructure may implement presentation ports, nothing else from presentation.")
+  },
+  `import($path)` where {
+    $filename <: r".*src/(?:domain|application|infrastructure|presentation)/.*",
+    $path <: not r"['\"][^'\"]*['\"]",
+    register_diagnostic(span=$path, message="Dynamic imports must name their module with a plain string.")
+  }
+}
