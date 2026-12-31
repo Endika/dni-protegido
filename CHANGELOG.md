@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.3](https://github.com/Endika/dni-protegido/compare/v1.0.2...v1.0.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump dev dependencies to clear security advisories ([a0e7f37](https://github.com/Endika/dni-protegido/commit/a0e7f37422adaf8d6e4d1781e06f3ef69f23617d))
+
 ## [1.0.2](https://github.com/Endika/dni-protegido/compare/v1.0.1...v1.0.2) (2026-12-22)
 
 
